@@ -25,6 +25,7 @@ struct knob_encoder_data {
 	float last_angle;
 	int32_t pulses;
 	int32_t reported_pulses;
+	uint32_t last_report_ms;
 };
 
 static int knob_encoder_enable(const struct device *dev)
@@ -45,6 +46,7 @@ static int knob_encoder_enable(const struct device *dev)
 	data->last_angle = knob_get_position(cfg->knob);
 	data->pulses = 0;
 	data->reported_pulses = 0;
+	data->last_report_ms = 0;
 
 	return 0;
 }
@@ -91,13 +93,22 @@ static int knob_encoder_report(const struct device *dev, int32_t *val)
 		return -EAGAIN;
 	}
 
-	if (data->pulses > data->reported_pulses) {
-		*val = 1;
-	} else {
-		*val = -1;
+	uint32_t now = k_uptime_get_32();
+
+	/*
+	 * Coalesce bursts: a quick flick can cross several detents within a few
+	 * milliseconds.  Report at most one step per COALESCE_MS, swallowing the
+	 * rest of the burst, so one gesture = one window change.
+	 */
+	if (now - data->last_report_ms < 200) {
+		data->reported_pulses = data->pulses;
+		return -EAGAIN;
 	}
 
+	*val = (data->pulses > data->reported_pulses) ? 1 : -1;
+
 	data->reported_pulses = data->pulses;
+	data->last_report_ms = now;
 
 	return 0;
 }
