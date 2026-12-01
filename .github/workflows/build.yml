@@ -59,6 +59,9 @@ jobs:
           pip install --break-system-packages -r zephyr/scripts/requirements.txt
           git config --global --add safe.directory $PWD
 
+      - name: Pin protobuf for old nanopb
+        run: pip install --break-system-packages "protobuf==3.20.3"
+
       - name: West build
         run: |
           west build -s zmk/app -b ${{ matrix.board }} -- \
