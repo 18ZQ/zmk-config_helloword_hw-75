@@ -67,31 +67,18 @@ static int knob_encoder_tick(const struct device *dev, struct motor_control *mc)
 
 	float dp = knob_get_position(cfg->knob) - data->last_angle;
 	float rpp = data->encoder_rpp;
-	float rpp_4 = rpp / 4.0f;
 	float rpp_2 = rpp / 2.0f;
-	if (dp == 0) {
-		mc->target = data->last_angle;
-	} else if (dp > 0) {
-		if (dp < rpp_4) {
-			mc->target = data->last_angle - dp;
-		} else {
-			mc->target = data->last_angle + rpp_2 - (rpp_2 - dp) * 3.0f;
-		}
-		if (dp >= rpp_2) {
-			data->last_angle += rpp;
-			data->pulses++;
-		}
-	} else if (dp < 0) {
-		if (dp > -rpp_4) {
-			mc->target = data->last_angle - dp;
-		} else {
-			mc->target = data->last_angle - rpp_2 + (rpp_2 + dp) * 3.0f;
-		}
-		if (dp <= -rpp_2) {
-			data->last_angle -= rpp;
-			data->pulses--;
-		}
+
+	if (dp >= rpp_2) {
+		data->last_angle += rpp;
+		data->pulses++;
+	} else if (dp <= -rpp_2) {
+		data->last_angle -= rpp;
+		data->pulses--;
 	}
+
+	/* hold the nearest detent: never drive ahead of the user's hand */
+	mc->target = data->last_angle;
 
 	return 0;
 }
