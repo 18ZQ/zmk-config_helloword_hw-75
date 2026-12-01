@@ -65,7 +65,7 @@
 			icon = [EF 85 9E];
 			bindings = <&trans &trans>;
 			sensor-bindings = <&switch_tasks>;
-			profile = <&profile_spring>;
+			profile = <&profile_encoder>;
 		};
 
 		arrow_vertical {
